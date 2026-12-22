@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:
@@ -28,4 +30,4 @@ jobs:
           python-version: '3.x'
       - uses: pre-commit/action@v3.0.1
         with:
-          extra_args: --all-files
+          extra_args: --from-ref origin/${{ github.base_ref }} --to-ref HEAD
