@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:
@@ -26,6 +28,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+
+      - name: Resolve pre-commit args
+        id: precommit
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE_REF" ] && git cat-file -e "origin/${BASE_REF}^{commit}" 2>/dev/null; then
+            echo "args=--from-ref origin/${BASE_REF} --to-ref HEAD" >> "$GITHUB_OUTPUT"
+          elif [ -n "$BEFORE_SHA" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            echo "args=--from-ref ${BEFORE_SHA} --to-ref HEAD" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=--all-files" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: pre-commit/action@v3.0.1
         with:
-          extra_args: --all-files
+          extra_args: ${{ steps.precommit.outputs.args }}
